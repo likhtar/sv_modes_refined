@@ -1,0 +1,19 @@
+{
+  "name": "stardew-http-bridge",
+  "version": "1.0.0",
+  "description": "Локальний HTTP-bridge для спавну предметів та виклику фіч у Stardew Valley (Node.js runtime)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check bridge-engine.js && node --check public/app.js",
+    "lint": "node --check server.js && node --check bridge-engine.js && node --check public/app.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

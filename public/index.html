@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stardew HTTP Bridge</title>
+    <meta name="description" content="Локальний HTTP-bridge для спавну предметів та виклику фіч у Stardew Valley" />
+    <meta property="og:title" content="Stardew HTTP Bridge" />
+    <meta property="og:description" content="Локальний HTTP-bridge для спавну предметів та виклику фіч у Stardew Valley" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Stardew HTTP Bridge</h1>
+        <p class="subtitle">POST <code>/stardew/</code> — симуляція черги команд і стану гри (Node.js)</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggleOverlayBtn" type="button">Оверлей (O): Увімк</button>
+        <button id="resetBtn" type="button">Скинути стан</button>
+      </div>
+    </header>
+
+    <div id="glitchBanner" class="glitch-banner hidden">ГЛІТЧ АКТИВНИЙ</div>
+
+    <main class="grid">
+      <section class="panel">
+        <h2>Надіслати команду</h2>
+        <form id="cmdForm" class="form">
+          <label>
+            Action
+            <select id="actionInput" name="Action">
+              <option value="heal">heal</option>
+              <option value="spawn_item" selected>spawn_item</option>
+              <option value="drink">drink</option>
+              <option value="eat">eat</option>
+              <option value="cash">cash</option>
+              <option value="crash">crash</option>
+              <option value="health">health</option>
+              <option value="energy">energy</option>
+              <option value="noise">noise</option>
+              <option value="sound">sound</option>
+              <option value="bomb">bomb</option>
+              <option value="warp">warp</option>
+              <option value="hat">hat</option>
+              <option value="shuffle">shuffle</option>
+              <option value="delete">delete</option>
+              <option value="speed">speed</option>
+              <option value="slug">slug</option>
+              <option value="freeze">freeze</option>
+              <option value="reverse">reverse</option>
+              <option value="npc">npc</option>
+              <option value="fish">fish</option>
+              <option value="monster">monster</option>
+              <option value="spawn_monster">spawn_monster</option>
+              <option value="glitch">glitch</option>
+              <option value="fake_crash">fake_crash</option>
+            </select>
+          </label>
+          <div class="row">
+            <label>Id <input id="idInput" type="text" placeholder="random або (O)74" /></label>
+            <label>Target <input id="targetInput" type="text" placeholder="Farm / random" /></label>
+          </div>
+          <div class="row">
+            <label>Amount <input id="amountInput" type="number" value="0" /></label>
+            <label>Duration (с) <input id="durationInput" type="number" value="0" /></label>
+          </div>
+          <div class="row">
+            <label>X <input id="xInput" type="number" value="-1" /></label>
+            <label>Y <input id="yInput" type="number" value="-1" /></label>
+          </div>
+          <button type="submit" class="primary">POST /stardew/</button>
+        </form>
+        <div id="cmdResponse" class="muted"></div>
+        <div class="quick-actions">
+          <button type="button" data-quick='{"Action":"heal"}'>heal</button>
+          <button type="button" data-quick='{"Action":"spawn_item","Id":"random"}'>spawn_item</button>
+          <button type="button" data-quick='{"Action":"cash","Amount":500}'>+500G</button>
+          <button type="button" data-quick='{"Action":"warp","Target":"random"}'>warp</button>
+          <button type="button" data-quick='{"Action":"bomb","Id":"random","Amount":1}'>bomb</button>
+          <button type="button" data-quick='{"Action":"monster","Id":"random","Amount":1}'>monster</button>
+          <button type="button" data-quick='{"Action":"npc"}'>npc</button>
+          <button type="button" data-quick='{"Action":"freeze","Duration":5}'>freeze</button>
+          <button type="button" data-quick='{"Action":"reverse","Duration":8}'>reverse</button>
+          <button type="button" data-quick='{"Action":"glitch","Duration":3}'>glitch</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Стан гравця</h2>
+        <div id="playerStats" class="stats"></div>
+        <h3>Активні бафи / стани</h3>
+        <div id="buffsList" class="list"></div>
+        <h3>Інвентар</h3>
+        <div id="inventoryList" class="inventory"></div>
+        <h3>Скрині</h3>
+        <div id="chestsList" class="chests"></div>
+        <h3>Діалог NPC / Міні-гра</h3>
+        <div id="dialogueBox" class="callout hidden"></div>
+      </section>
+
+      <section class="panel" id="overlayPanel">
+        <h2>Оверлей (HUD і прогнози)</h2>
+        <div id="hudBox" class="callout"></div>
+        <div id="hudToolRow" class="hud-tool-row hidden"></div>
+        <h3>Прогноз жеод</h3>
+        <div id="geodeForecast" class="list"></div>
+        <h3>Прогноз таємничих скриньок</h3>
+        <div id="boxForecast" class="list"></div>
+        <h3>Мандрівний торговець</h3>
+        <div id="merchantList" class="list"></div>
+        <h3>Навички</h3>
+        <div id="skillsList" class="list"></div>
+      </section>
+
+      <section class="panel">
+        <h2>HUD-повідомлення та лог</h2>
+        <h3>HUD</h3>
+        <ul id="hudMessages" class="log-list"></ul>
+        <h3>Лог команд</h3>
+        <ul id="logsList" class="log-list"></ul>
+        <h3>Конфігурація</h3>
+        <form id="configForm" class="config-toggles">
+          <label><input type="checkbox" id="cfgShowXpPopups" /> ShowXpPopups</label>
+          <label><input type="checkbox" id="cfgShowSkillProgress" /> ShowSkillProgress</label>
+          <label><input type="checkbox" id="cfgSyncToolsOnJoin" /> SyncToolsOnJoin</label>
+          <label><input type="checkbox" id="cfgSyncSkillsOnJoin" /> SyncSkillsOnJoin</label>
+          <label><input type="checkbox" id="cfgSeasonalStarterSeeds" /> SeasonalStarterSeeds</label>
+          <button type="submit">Зберегти налаштування</button>
+        </form>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
